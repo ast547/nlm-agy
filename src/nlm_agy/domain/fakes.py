@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from nlm_agy.domain.errors import NotFoundError, SessionExpiredError
+from nlm_agy.domain.errors import DomainError, NotFoundError, SessionExpiredError
 from nlm_agy.domain.models import (
     ArtifactDownloadResult,
     ArtifactKind,
@@ -28,8 +28,19 @@ from nlm_agy.domain.models import (
 class FakeNotebookAdapter:
     """In-memory implementation of NotebookAdapter for deterministic Seam 1 & 2 tests."""
 
-    def __init__(self, *, expired_profiles: set[str] | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        expired_profiles: set[str] | None = None,
+        indexing_polls_by_target: dict[str, int] | None = None,
+        failing_targets: dict[str, str] | None = None,
+        indexing_failed_targets: set[str] | None = None,
+    ) -> None:
         self.expired_profiles: set[str] = set(expired_profiles or set())
+        self.indexing_polls_by_target: dict[str, int] = dict(indexing_polls_by_target or {})
+        self.failing_targets: dict[str, str] = dict(failing_targets or {})
+        self.indexing_failed_targets: set[str] = set(indexing_failed_targets or set())
+        self._remaining_polls: dict[str, int] = {}
         self.notebooks: dict[str, Notebook] = {}
         self.sources: dict[str, dict[str, Source]] = {}
         self.artifacts: dict[str, dict[str, StudioArtifact]] = {}
@@ -127,14 +138,29 @@ class FakeNotebookAdapter:
         self._ensure_valid_session(session)
         if notebook_id not in self.notebooks:
             raise NotFoundError("Notebook", notebook_id)
+        target = descriptor.url or descriptor.path or descriptor.title or ""
+        if target in self.failing_targets:
+            raise DomainError("SOURCE_ADD_FAILED", self.failing_targets[target])
+
         src_id = f"src-{uuid4().hex[:8]}"
         title = descriptor.title or descriptor.path or descriptor.url or "Untitled Source"
+        if target in self.indexing_failed_targets:
+            status = SourceStatus.INDEXING
+            self._remaining_polls[src_id] = 1
+        elif target in self.indexing_polls_by_target:
+            polls = self.indexing_polls_by_target[target]
+            status = SourceStatus.READY if polls == 0 else SourceStatus.INDEXING
+            if polls != 0:
+                self._remaining_polls[src_id] = polls
+        else:
+            status = SourceStatus.READY
+
         src = Source(
             id=src_id,
             notebook_id=notebook_id,
             title=title,
             kind=descriptor.kind,
-            status=SourceStatus.READY,
+            status=status,
             url=descriptor.url,
         )
         self.sources.setdefault(notebook_id, {})[src_id] = src
@@ -153,6 +179,18 @@ class FakeNotebookAdapter:
         src = self.sources.get(notebook_id, {}).get(source_id)
         if src is None:
             raise NotFoundError("Source", source_id)
+        if src.status == SourceStatus.INDEXING and source_id in self._remaining_polls:
+            remaining = self._remaining_polls[source_id]
+            target = src.url or src.title
+            if target in self.indexing_failed_targets:
+                src.status = SourceStatus.FAILED
+                self._remaining_polls.pop(source_id, None)
+            elif remaining > 0:
+                remaining -= 1
+                self._remaining_polls[source_id] = remaining
+                if remaining == 0:
+                    src.status = SourceStatus.READY
+                    self._remaining_polls.pop(source_id, None)
         return src
 
     async def delete_notebook(
