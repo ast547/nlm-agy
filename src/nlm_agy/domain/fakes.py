@@ -267,3 +267,31 @@ class FakeNotebookAdapter:
             path=str(destination.resolve()),
             size_bytes=len(content),
         )
+
+
+class FakeBrowserLoginAdapter:
+    """In-memory fake BrowserLoginAdapter for deterministic CLI login tests."""
+
+    def __init__(
+        self,
+        *,
+        storage_state: dict[str, Any] | None = None,
+        error: Exception | None = None,
+    ) -> None:
+        self.storage_state: dict[str, Any] = (
+            storage_state
+            if storage_state is not None
+            else {"cookies": [{"name": "SID", "value": "fake-session-cookie"}]}
+        )
+        self.error = error
+        self.calls: list[tuple[str, Path]] = []
+
+    async def login(
+        self,
+        profile: str,
+        browser_profile_dir: Path,
+    ) -> dict[str, Any]:
+        self.calls.append((profile, browser_profile_dir))
+        if self.error is not None:
+            raise self.error
+        return dict(self.storage_state)

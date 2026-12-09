@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from nlm_agy.domain.adapter import NotebookAdapter
+from nlm_agy.domain.adapter import BrowserLoginAdapter, NotebookAdapter
 from nlm_agy.domain.models import Session
 from nlm_agy.storage.profiles import ProfileStore
 
@@ -18,6 +18,7 @@ class AppContext:
     adapter: NotebookAdapter
     default_profile: str | None = None
     workspace_dir: Path | None = None
+    browser_login: BrowserLoginAdapter | None = None
 
     def resolve_profile(self, profile: str | None = None) -> str:
         """Resolve active Profile: explicit override -> default_profile -> env -> 'default'."""

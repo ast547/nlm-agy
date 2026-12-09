@@ -51,6 +51,20 @@ class ProfileStore:
         """Return the Session JSON file path for a Profile."""
         return self.profile_dir(profile) / _SESSION_FILENAME
 
+    def browser_profile_dir(self, profile: str) -> Path:
+        """Return the isolated Playwright browser profile directory for a Profile."""
+        return self.profile_dir(profile) / "browser-profile"
+
+    def ensure_browser_profile_dir(self, profile: str) -> Path:
+        """Create the isolated browser profile directory with 0700 permissions."""
+        name = self.resolve_profile_name(profile)
+        self._ensure_dir_0700(self.config_dir)
+        self._ensure_dir_0700(self.config_dir / "profiles")
+        self._ensure_dir_0700(self.profile_dir(name))
+        bdir = self.browser_profile_dir(name)
+        self._ensure_dir_0700(bdir)
+        return bdir
+
     def get_profile(self, profile: str) -> Profile:
         """Return Profile metadata without exposing Session secret contents."""
         name = self.resolve_profile_name(profile)
