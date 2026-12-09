@@ -1,0 +1,11 @@
+{
+  "name": "nlm-agy",
+  "displayName": "NotebookLM (nlm-agy)",
+  "version": "0.1.0",
+  "description": "Google NotebookLM integration for Antigravity: query notebooks with grounded citations, ingest sources, and generate Studio Artifacts including video overviews.",
+  "suggestedPrompts": [
+    "List my NotebookLM notebooks and check session status",
+    "Ask my NotebookLM notebook a question and cite the sources",
+    "Create a video overview from my NotebookLM notebook"
+  ]
+}
