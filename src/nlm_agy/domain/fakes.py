@@ -46,6 +46,7 @@ class FakeNotebookAdapter:
         self.artifacts: dict[str, dict[str, StudioArtifact]] = {}
         self.jobs: dict[str, dict[str, GenerationJob]] = {}
         self.artifact_bytes: dict[str, bytes] = {}
+        self.start_calls: list[dict[str, Any]] = []
 
     def _ensure_valid_session(self, session: Session) -> None:
         if session.profile in self.expired_profiles:
@@ -235,6 +236,16 @@ class FakeNotebookAdapter:
         self._ensure_valid_session(session)
         if notebook_id not in self.notebooks:
             raise NotFoundError("Notebook", notebook_id)
+        self.start_calls.append(
+            {
+                "notebook_id": notebook_id,
+                "kind": kind,
+                "instructions": instructions,
+                "language": language,
+                "source_ids": source_ids,
+                "options": options,
+            }
+        )
         job_id = f"job-{uuid4().hex[:8]}"
         art_id = f"art-{uuid4().hex[:8]}"
         ext_map = {
