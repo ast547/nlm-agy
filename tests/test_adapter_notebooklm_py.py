@@ -648,6 +648,10 @@ async def test_start_artifact_all_9_kinds_status_and_download(tmp_path: Path) ->
                 task_id="job-video",
                 status=notebooklm.GenerationState.COMPLETED,
             ),
+            "job-in-progress": NlmGenerationStatus(
+                task_id="job-in-progress",
+                status=notebooklm.GenerationState.IN_PROGRESS,
+            ),
             "job-failed": NlmGenerationStatus(
                 task_id="job-failed",
                 status=notebooklm.GenerationState.FAILED,
@@ -744,8 +748,14 @@ async def test_start_artifact_all_9_kinds_status_and_download(tmp_path: Path) ->
     assert completed_status.artifact is not None
     assert completed_status.artifact.extension == "mp4"
 
+    in_progress_status = await adapter.get_artifact_status(session, "nb-1", "job-in-progress")
+    assert in_progress_status.status == JobStatus.IN_PROGRESS
+    assert in_progress_status.kind is None
+    assert in_progress_status.artifact is None
+
     failed_status = await adapter.get_artifact_status(session, "nb-1", "job-failed")
     assert failed_status.status == JobStatus.FAILED
+    assert failed_status.kind is None
     assert failed_status.error == "Quota exceeded"
 
     with pytest.raises(NotFoundError):

@@ -72,53 +72,45 @@ def install_plugin(
     )
 
 
+def _load_plugin_json(
+    path: Path,
+    remediation: str,
+) -> tuple[dict[str, object] | None, tuple[bool, str, str | None] | None]:
+    if not path.is_file():
+        return None, (False, f"Missing {path.name} at {path}.", remediation)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return None, (False, f"Invalid {path.name} at {path}: {exc}", remediation)
+    if not isinstance(data, dict):
+        return None, (False, f"Invalid {path.name} at {path}: expected JSON object.", remediation)
+    return data, None
+
+
 def inspect_installed_plugin(plugins_dir: Path | None = None) -> tuple[bool, str, str | None]:
     """Check whether the nlm-agy Antigravity plugin is properly installed."""
     target = resolve_plugins_dir(plugins_dir) / PLUGIN_NAME
-    manifest_path = target / "plugin.json"
-    mcp_path = target / "mcp_config.json"
+    remediation = "Run `nlm-agy plugin install`."
 
     if not target.exists():
-        return False, f"Plugin directory not found at {target}.", "Run `nlm-agy plugin install`."
+        return False, f"Plugin directory not found at {target}.", remediation
 
-    if not manifest_path.is_file():
-        return False, f"Missing plugin.json at {manifest_path}.", "Run `nlm-agy plugin install`."
+    manifest_path = target / "plugin.json"
+    manifest, err = _load_plugin_json(manifest_path, remediation)
+    if err is not None:
+        return err
+    assert manifest is not None
+    if manifest.get("name") != PLUGIN_NAME:
+        return False, f"Unexpected plugin manifest name in {manifest_path}.", remediation
 
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        return (
-            False,
-            f"Invalid plugin.json at {manifest_path}: {exc}",
-            "Run `nlm-agy plugin install`.",
-        )
-
-    if not isinstance(manifest, dict) or manifest.get("name") != PLUGIN_NAME:
-        return (
-            False,
-            f"Unexpected plugin manifest name in {manifest_path}.",
-            "Run `nlm-agy plugin install`.",
-        )
-
-    if not mcp_path.is_file():
-        return False, f"Missing mcp_config.json at {mcp_path}.", "Run `nlm-agy plugin install`."
-
-    try:
-        mcp_cfg = json.loads(mcp_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        return (
-            False,
-            f"Invalid mcp_config.json at {mcp_path}: {exc}",
-            "Run `nlm-agy plugin install`.",
-        )
-
-    servers = mcp_cfg.get("mcpServers") if isinstance(mcp_cfg, dict) else None
+    mcp_path = target / "mcp_config.json"
+    mcp_cfg, err = _load_plugin_json(mcp_path, remediation)
+    if err is not None:
+        return err
+    assert mcp_cfg is not None
+    servers = mcp_cfg.get("mcpServers")
     if not isinstance(servers, dict) or PLUGIN_NAME not in servers:
-        return (
-            False,
-            f"Missing '{PLUGIN_NAME}' MCP server entry in {mcp_path}.",
-            "Run `nlm-agy plugin install`.",
-        )
+        return False, f"Missing '{PLUGIN_NAME}' MCP server entry in {mcp_path}.", remediation
 
     return True, f"Plugin '{PLUGIN_NAME}' installed at {target}.", None
 

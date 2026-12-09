@@ -167,7 +167,7 @@ def _translate_citation(ref: notebooklm.ChatReference) -> Citation:
 
 def _translate_generation_status(
     notebook_id: str,
-    kind: ArtifactKind,
+    kind: ArtifactKind | None,
     gen_status: notebooklm.GenerationStatus,
     *,
     artifact_title: str | None = None,
@@ -187,7 +187,7 @@ def _translate_generation_status(
             title=artifact_title,
             extension=_ARTIFACT_EXTENSIONS[kind],
         )
-        if status == JobStatus.COMPLETED
+        if status == JobStatus.COMPLETED and kind is not None
         else None
     )
     return GenerationJob(
@@ -251,7 +251,7 @@ class NotebooklmPyAdapter:
         if isinstance(exc, notebooklm.ArtifactNotFoundError):
             return NotFoundError("StudioArtifact", entity_id or "")
         if isinstance(exc, notebooklm.NotFoundError):
-            return NotFoundError(entity or "Resource", entity_id or "")
+            return NotFoundError(entity or "Entity", entity_id or "")
         if isinstance(exc, notebooklm.ArtifactNotReadyError):
             return DomainError("ARTIFACT_NOT_READY", str(exc))
         if isinstance(exc, notebooklm.ValidationError):
@@ -584,11 +584,7 @@ class NotebooklmPyAdapter:
         except Exception as exc:
             raise self._map_error(exc, session, entity="GenerationJob", entity_id=job_id) from exc
 
-        kind = (
-            _NLM_ARTIFACT_TYPE_MAP.get(art.kind, ArtifactKind.VIDEO)
-            if art is not None
-            else ArtifactKind.VIDEO
-        )
+        kind = _NLM_ARTIFACT_TYPE_MAP.get(art.kind) if art is not None else None
         title = art.title if art is not None else None
         return _translate_generation_status(notebook_id, kind, gen_status, artifact_title=title)
 

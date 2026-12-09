@@ -52,6 +52,20 @@ def _descriptor_target(descriptor: SourceDescriptor) -> str:
     return descriptor.title or ""
 
 
+def _indexing_failure(
+    index: int,
+    descriptor: SourceDescriptor,
+    source: Source,
+) -> SourceBatchFailure:
+    return SourceBatchFailure(
+        index=index,
+        kind=descriptor.kind,
+        target=_descriptor_target(descriptor),
+        code="SOURCE_INDEXING_FAILED",
+        reason=f"Source '{source.title}' failed indexing.",
+    )
+
+
 def validate_raw_descriptor(raw: Any, index: int) -> SourceDescriptor:
     """Validate and normalize a raw descriptor dict into a typed SourceDescriptor."""
     if not isinstance(raw, dict):
@@ -232,29 +246,10 @@ class SourceService:
                 )
                 continue
 
-            if not wait or source.status == SourceStatus.READY:
-                if source.status == SourceStatus.FAILED:
-                    failed.append(
-                        SourceBatchFailure(
-                            index=index,
-                            kind=descriptor.kind,
-                            target=_descriptor_target(descriptor),
-                            code="SOURCE_INDEXING_FAILED",
-                            reason=f"Source '{source.title}' failed indexing.",
-                        )
-                    )
-                else:
-                    succeeded.append(SourceBatchSuccess(index=index, source=source))
-            elif source.status == SourceStatus.FAILED:
-                failed.append(
-                    SourceBatchFailure(
-                        index=index,
-                        kind=descriptor.kind,
-                        target=_descriptor_target(descriptor),
-                        code="SOURCE_INDEXING_FAILED",
-                        reason=f"Source '{source.title}' failed indexing.",
-                    )
-                )
+            if source.status == SourceStatus.FAILED:
+                failed.append(_indexing_failure(index, descriptor, source))
+            elif not wait or source.status == SourceStatus.READY:
+                succeeded.append(SourceBatchSuccess(index=index, source=source))
             else:
                 pending_wait.append((index, descriptor, source))
 
@@ -302,15 +297,7 @@ class SourceService:
                     if current.status == SourceStatus.READY:
                         succeeded.append(SourceBatchSuccess(index=index, source=current))
                     elif current.status == SourceStatus.FAILED:
-                        failed.append(
-                            SourceBatchFailure(
-                                index=index,
-                                kind=descriptor.kind,
-                                target=_descriptor_target(descriptor),
-                                code="SOURCE_INDEXING_FAILED",
-                                reason=f"Source '{current.title}' failed indexing.",
-                            )
-                        )
+                        failed.append(_indexing_failure(index, descriptor, current))
                     else:
                         still_pending.append((index, descriptor, current))
                 pending_wait = still_pending

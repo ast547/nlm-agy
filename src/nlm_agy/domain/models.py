@@ -358,7 +358,7 @@ class GenerationJob(BaseModel):
 
     job_id: str
     notebook_id: str
-    kind: ArtifactKind
+    kind: ArtifactKind | None = None
     status: JobStatus = JobStatus.IN_PROGRESS
     artifact: StudioArtifact | None = None
     error: str | None = None

@@ -19,7 +19,7 @@ Use the 9 non-destructive `nlm-agy` MCP tools to work with Google NotebookLM **N
 
 ## 3. Ingest Sources
 
-- Use `source_add` with typed descriptors (`file`, `url`, `youtube`, `text`).
+- Use `source_add` with typed descriptors (`file`, `web_url`, `youtube_url`, or `text` with `title`).
 - When a batch has partial failures, report the `failed` items and their reasons while keeping the `succeeded` **Sources**.
 
 ## 4. Generate and Download Studio Artifacts
