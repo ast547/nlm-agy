@@ -99,3 +99,21 @@ class LocalFileError(DomainError):
             message=message,
             details={"path": path} if path is not None else None,
         )
+
+
+class BrowserLoginError(DomainError):
+    """Raised when interactive browser login fails or is cancelled."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        remediation: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            code="BROWSER_LOGIN_FAILED",
+            message=message,
+            remediation=remediation,
+            details=details,
+        )

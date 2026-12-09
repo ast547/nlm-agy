@@ -128,3 +128,15 @@ class NotebookAdapter(Protocol):
     ) -> ArtifactDownloadResult:
         """Download a completed Studio Artifact to the destination path."""
         ...
+
+
+class BrowserLoginAdapter(Protocol):
+    """Interactive browser login boundary for obtaining a NotebookLM Session."""
+
+    async def login(
+        self,
+        profile: str,
+        browser_profile_dir: Path,
+    ) -> dict[str, Any]:
+        """Launch an isolated browser in browser_profile_dir and return Playwright storage_state."""
+        ...
