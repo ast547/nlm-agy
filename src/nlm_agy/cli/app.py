@@ -5,7 +5,9 @@ from __future__ import annotations
 import typer
 
 from nlm_agy.cli.cmd_delete import register_delete_command
+from nlm_agy.cli.cmd_doctor import register_doctor_command
 from nlm_agy.cli.cmd_login import register_login_command
+from nlm_agy.cli.cmd_plugin import register_plugin_command
 from nlm_agy.cli.cmd_serve import register_serve_command
 from nlm_agy.cli.cmd_status import register_status_command
 from nlm_agy.cli.state import CliState, ContextFactory, default_context_factory
@@ -33,8 +35,10 @@ def create_cli_app(context_factory: ContextFactory | None = None) -> typer.Typer
         ctx.obj = CliState(profile=profile, context_factory=factory)
 
     register_status_command(cli)
+    register_doctor_command(cli)
     register_login_command(cli)
     register_delete_command(cli)
+    register_plugin_command(cli)
     register_serve_command(cli)
     return cli
 
