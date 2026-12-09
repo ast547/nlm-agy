@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer
 
+from nlm_agy.mcp.tools_artifacts import register_artifact_tools
 from nlm_agy.mcp.tools_session import register_session_tools
 from nlm_agy.services.context import AppContext
 
@@ -19,4 +20,5 @@ def create_mcp_server(ctx: AppContext) -> MCPServer:
         ),
     )
     register_session_tools(server, ctx)
+    register_artifact_tools(server, ctx)
     return server
