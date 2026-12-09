@@ -4,10 +4,10 @@
 
 **Blocked by:** 01: Bootstrap nlm-agy, Profile/Session store, and session_status vertical slice
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `source_add` accepts a non-empty list of typed **Source** descriptors covering local file paths, web URLs, YouTube URLs, and inline text with title, rejecting empty batches or malformed descriptors cleanly.
-- [ ] Local file descriptors are validated for existence and readability before dispatching network/adapter calls.
-- [ ] By default (`wait=True`, with a configurable bounded timeout defaulting to 60 seconds), `source_add` waits for uploaded **Sources** to finish indexing so an immediate `notebook_ask` sees the new material; `wait=False` returns immediately after submission.
-- [ ] Partial batch failures are isolated per item: valid **Sources** remain uploaded and the response reports explicit `succeeded` and `failed` lists with clear error reasons.
-- [ ] All behaviors, including missing files, indexing timeouts, partial failures, and expired **Session** errors, are verified through Seam 1 using real temporary files and `FakeNotebookAdapter`.
+- [x] `source_add` accepts a non-empty list of typed **Source** descriptors covering local file paths, web URLs, YouTube URLs, and inline text with title, rejecting empty batches or malformed descriptors cleanly.
+- [x] Local file descriptors are validated for existence and readability before dispatching network/adapter calls.
+- [x] By default (`wait=True`, with a configurable bounded timeout defaulting to 60 seconds), `source_add` waits for uploaded **Sources** to finish indexing so an immediate `notebook_ask` sees the new material; `wait=False` returns immediately after submission.
+- [x] Partial batch failures are isolated per item: valid **Sources** remain uploaded and the response reports explicit `succeeded` and `failed` lists with clear error reasons.
+- [x] All behaviors, including missing files, indexing timeouts, partial failures, and expired **Session** errors, are verified through Seam 1 using real temporary files and `FakeNotebookAdapter`.
