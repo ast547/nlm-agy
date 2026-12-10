@@ -2,6 +2,7 @@
 name = "nlm-agy"
 version = "0.1.0"
 description = "Custom Google NotebookLM integration for Antigravity (Stdio MCP server and CLI)"
+license = "MIT"
 requires-python = ">=3.13"
 dependencies = [
     "mcp>=1.0.0",
