@@ -10,7 +10,6 @@ import typer
 
 from nlm_agy.adapters.notebooklm_py import NotebooklmPyAdapter
 from nlm_agy.services.context import AppContext
-from nlm_agy.storage.browser_login import PlaywrightBrowserLoginAdapter
 from nlm_agy.storage.profiles import ProfileStore
 
 ContextFactory = Callable[[str | None], AppContext]
@@ -23,7 +22,6 @@ def default_context_factory(profile: str | None = None) -> AppContext:
         adapter=NotebooklmPyAdapter(),
         default_profile=profile,
         workspace_dir=Path.cwd(),
-        browser_login=PlaywrightBrowserLoginAdapter(),
     )
 
 

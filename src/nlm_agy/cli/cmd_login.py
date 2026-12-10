@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import shutil
 
 import typer
 
@@ -24,13 +25,27 @@ def register_login_command(app: typer.Typer) -> None:
             "-p",
             help="Profile name to authenticate (overrides NLM_AGY_PROFILE).",
         ),
+        browser: str = typer.Option(
+            "auto",
+            "--browser",
+            help="Browser channel to launch: auto, chrome, or chromium.",
+        ),
+        fresh: bool = typer.Option(
+            False,
+            "--fresh",
+            help="Clear the isolated browser profile directory before logging in.",
+        ),
     ) -> None:
         """Authenticate with Google NotebookLM in an isolated Playwright browser."""
         app_ctx = get_app_context(ctx, profile_override=profile)
         try:
             profile_name = app_ctx.resolve_profile()
+            if fresh:
+                existing_browser_dir = app_ctx.profile_store.browser_profile_dir(profile_name)
+                if existing_browser_dir.exists():
+                    shutil.rmtree(existing_browser_dir)
             browser_dir = app_ctx.profile_store.ensure_browser_profile_dir(profile_name)
-            login_adapter = app_ctx.browser_login or PlaywrightBrowserLoginAdapter()
+            login_adapter = app_ctx.browser_login or PlaywrightBrowserLoginAdapter(browser=browser)
             storage_state = asyncio.run(login_adapter.login(profile_name, browser_dir))
             session_path = app_ctx.profile_store.save_session(
                 Session(profile=profile_name, storage_state=storage_state)
