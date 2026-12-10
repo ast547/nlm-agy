@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -29,6 +30,17 @@ def resolve_plugins_dir(plugins_dir: Path | None = None) -> Path:
     if override:
         return Path(override).expanduser()
     return Path.home() / ".gemini" / "config" / "plugins"
+
+
+def resolve_mcp_command() -> str:
+    """Resolve the absolute path to the nlm-agy executable when available."""
+    sibling = Path(sys.executable).parent / PLUGIN_NAME
+    if sibling.is_file():
+        return str(sibling)
+    found = shutil.which(PLUGIN_NAME)
+    if found:
+        return found
+    return PLUGIN_NAME
 
 
 def get_bundle_dir() -> Path:
@@ -65,6 +77,13 @@ def install_plugin(
 
     _remove_existing_target(target)
     shutil.copytree(bundle, target)
+    mcp_path = target / "mcp_config.json"
+    mcp_cfg = json.loads(mcp_path.read_text(encoding="utf-8"))
+    if isinstance(mcp_cfg, dict):
+        servers = mcp_cfg.get("mcpServers")
+        if isinstance(servers, dict) and isinstance(servers.get(PLUGIN_NAME), dict):
+            servers[PLUGIN_NAME]["command"] = resolve_mcp_command()
+            mcp_path.write_text(json.dumps(mcp_cfg, indent=2) + "\n", encoding="utf-8")
     return PluginInstallResult(
         target_dir=target,
         status="updated" if existed else "installed",

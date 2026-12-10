@@ -71,7 +71,10 @@ def test_cli_plugin_install_creates_valid_bundle_and_is_idempotent(
     mcp_cfg = json.loads(mcp_path.read_text(encoding="utf-8"))
     assert "nlm-agy" in mcp_cfg["mcpServers"]
     server_cfg = mcp_cfg["mcpServers"]["nlm-agy"]
-    assert server_cfg["command"] == "nlm-agy"
+    cmd_path = Path(server_cfg["command"])
+    assert cmd_path.name == "nlm-agy"
+    if cmd_path.is_absolute():
+        assert cmd_path.is_file()
     assert server_cfg["args"] == ["serve"]
 
     # Validate rules/AGENTS.md

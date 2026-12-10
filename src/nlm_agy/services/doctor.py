@@ -9,6 +9,7 @@ from pathlib import Path
 from nlm_agy.domain.errors import DomainError, SessionMissingError
 from nlm_agy.services.context import AppContext
 from nlm_agy.services.plugin import inspect_installed_plugin
+from nlm_agy.storage.browser_login import is_chrome_available
 
 
 @dataclass(slots=True, frozen=True)
@@ -46,7 +47,7 @@ class DoctorService:
         checks = [
             self._check_session_file(profile_name),
             await self._check_connectivity(profile_name),
-            self._check_playwright_browser(),
+            await self._check_playwright_browser(),
             self._check_plugin(),
         ]
         return DoctorReport(profile=profile_name, checks=checks)
@@ -106,9 +107,11 @@ class DoctorService:
             message=f"Connected to NotebookLM ({len(notebooks)} notebook(s) visible).",
         )
 
-    def _check_playwright_browser(self) -> DoctorCheck:
-        checker = self.ctx.browser_checker or _default_playwright_check
-        passed, message, remediation = checker()
+    async def _check_playwright_browser(self) -> DoctorCheck:
+        if self.ctx.browser_checker is not None:
+            passed, message, remediation = self.ctx.browser_checker()
+        else:
+            passed, message, remediation = await _default_playwright_check()
         return DoctorCheck(
             name="Playwright browser",
             passed=passed,
@@ -126,10 +129,10 @@ class DoctorService:
         )
 
 
-def _default_playwright_check() -> tuple[bool, str, str | None]:
-    """Verify Playwright and its Chromium binary are available without launching a browser."""
+async def _default_playwright_check() -> tuple[bool, str, str | None]:
+    """Verify Playwright and browser availability without using sync API inside asyncio."""
     try:
-        from playwright.sync_api import sync_playwright
+        from playwright.async_api import async_playwright
     except ImportError:
         return (
             False,
@@ -137,19 +140,42 @@ def _default_playwright_check() -> tuple[bool, str, str | None]:
             "Run `uv sync` and `uv run playwright install chromium`.",
         )
 
+    chrome_ready = is_chrome_available()
+    chromium_exe: Path | None = None
+    chromium_ready = False
+
     try:
-        with sync_playwright() as pw:
-            exe = Path(pw.chromium.executable_path)
-            if exe.is_file():
-                return True, f"Playwright Chromium available at {exe}.", None
+        async with async_playwright() as pw:
+            chromium_exe = Path(pw.chromium.executable_path)
+            chromium_ready = chromium_exe.is_file()
+    except Exception as exc:
+        if not chrome_ready:
             return (
                 False,
-                f"Playwright Chromium binary not found at {exe}.",
+                f"Unable to verify Playwright Chromium availability: {exc}",
                 "Run `uv run playwright install chromium`.",
             )
-    except Exception as exc:
+
+    if chrome_ready and chromium_ready:
         return (
-            False,
-            f"Unable to verify Playwright Chromium availability: {exc}",
-            "Run `uv run playwright install chromium`.",
+            True,
+            f"Google Chrome and Playwright Chromium ({chromium_exe}) are available.",
+            None,
         )
+    if chrome_ready:
+        return (
+            True,
+            "System Google Chrome is available for isolated browser login.",
+            None,
+        )
+    if chromium_ready:
+        return (
+            True,
+            f"Playwright Chromium available at {chromium_exe}.",
+            None,
+        )
+    return (
+        False,
+        f"Playwright Chromium binary not found at {chromium_exe}.",
+        "Run `uv run playwright install chromium`.",
+    )

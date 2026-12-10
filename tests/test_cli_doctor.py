@@ -194,3 +194,28 @@ def test_cli_doctor_fails_when_plugin_not_installed(
     assert result.exit_code == 1
     assert "[FAIL] Antigravity plugin" in result.stdout
     assert "nlm-agy plugin install" in result.stdout
+
+
+async def test_doctor_default_playwright_check_runs_safely_inside_asyncio_loop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nlm_agy.services.doctor import DoctorService
+    from nlm_agy.services.plugin import install_plugin
+
+    plugins_dir = tmp_path / "antigravity-plugins"
+    monkeypatch.setenv("NLM_AGY_PLUGINS_DIR", str(plugins_dir))
+    install_plugin()
+
+    store = ProfileStore(config_dir=tmp_path / "nlm-agy-config")
+    store.save_session(
+        Session(
+            profile="default",
+            storage_state={"cookies": [{"name": "SID", "value": "ok"}]},
+        )
+    )
+    fake_adapter = FakeNotebookAdapter()
+    ctx = AppContext(profile_store=store, adapter=fake_adapter, default_profile="default")
+
+    report = await DoctorService(ctx).run()
+    browser_check = next(c for c in report.checks if c.name == "Playwright browser")
+    assert "Sync API inside the asyncio loop" not in browser_check.message
