@@ -10,3 +10,13 @@ dist/
 build/
 *.egg-info/
 artifacts/
+
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+session.json
+storage_state.json
+cookies.txt
+*.pem
+*.key

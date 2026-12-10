@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nlm-agy": {
+      "command": "nlm-agy",
+      "args": ["serve"]
+    }
+  }
+}
